@@ -12,7 +12,7 @@
 {{-- Data toko untuk mesin pencari (KEP-089). JSON_HEX_TAG: isian pengaturan
      yang memuat "</script>" tidak bisa menutup blok ini. --}}
 @push('kepala')
-    <script type="application/ld+json">@json(\App\Support\DataTerstruktur::toko(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)</script>
+    <script type="application/ld+json">@json(\App\Support\DataTerstruktur::situs(),JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)</script>
 @endpush
 
 @section('isi')

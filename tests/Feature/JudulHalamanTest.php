@@ -80,17 +80,17 @@ class JudulHalamanTest extends TestCase
     {
         // "Futsal" ada di bawah Bola dan di bawah Jersey: nama anak saja tidak unik.
         $this->get(route('katalog', ['kategori' => 'bola-futsal']))
-            ->assertSee('<title>Bola › Futsal |', false);
+            ->assertSee('<title>Bola Futsal di Wonogiri | Setia Sport</title>', false);
 
         $this->get(route('katalog', ['q' => 'jersey']))
             ->assertSee('<title>Hasil pencarian &quot;jersey&quot; |', false);
 
         $this->get(route('katalog', ['page' => 2]))
-            ->assertSee('<title>Katalog produk (halaman 2) |', false);
+            ->assertSee('<title>Katalog perlengkapan olahraga di Wonogiri (halaman 2) | Setia Sport</title>', false);
 
         // Mengikuti label menu yang diklik pelanggan.
         $this->get(route('katalog', ['jalur' => 'kustom']))
-            ->assertSee('<title>Custom jersey |', false);
+            ->assertSee('<title>Custom jersey di Wonogiri | Setia Sport</title>', false);
     }
 
     /**
@@ -104,7 +104,7 @@ class JudulHalamanTest extends TestCase
         $lekat = fn (string $judul) => '<p class="text-sm font-semibold">'.$judul.'</p>';
 
         $this->get(route('katalog', ['kategori' => 'bola-futsal']))
-            ->assertSee('<title>Bola › Futsal |', false)
+            ->assertSee('<title>Bola Futsal di Wonogiri | Setia Sport</title>', false)
             ->assertSee($lekat('Bola › Futsal'), false)
             ->assertSee('aria-label="Remah roti"', false)
             ->assertSee('<h1 class="judul-tampil text-[2.5rem] sm:text-5xl">Futsal</h1>', false)
@@ -119,7 +119,7 @@ class JudulHalamanTest extends TestCase
             ->assertSee('<h1 class="judul-tampil text-[2.5rem] sm:text-5xl">Custom jersey</h1>', false);
 
         $this->get(route('katalog'))
-            ->assertSee('<title>Katalog produk |', false)
+            ->assertSee('<title>Katalog perlengkapan olahraga di Wonogiri | Setia Sport</title>', false)
             ->assertSee('<h1 class="judul-tampil text-[2.5rem] sm:text-5xl">Katalog produk</h1>', false)
             ->assertDontSee('aria-label="Remah roti"', false);
     }

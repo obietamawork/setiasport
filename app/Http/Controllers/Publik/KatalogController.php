@@ -6,8 +6,11 @@ use App\Enums\FulfillmentType;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\DataTerstruktur;
+use App\Support\MesinPencari;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class KatalogController extends Controller
 {
@@ -64,11 +67,32 @@ class KatalogController extends Controller
             ->paginate(24);
 
         [$judul, $keterangan] = $this->judul($request, $kategoriTerpilih, $jalur);
+        $judulPencarian = $this->judulPencarian($kategoriTerpilih, $jalur);
 
         return view('publik.katalog', [
             'produk' => $produk,
             'urut' => $urut,
             'judul' => $judul,
+            // Judul tab untuk Google (KEP-185). Hasil pencarian tidak diindeks,
+            // jadi tetap memakai judul biasa.
+            'judulTabLengkap' => $request->filled('q') ? null : MesinPencari::judul($judulPencarian, $produk->currentPage()),
+            'deskripsi' => MesinPencari::deskripsiKatalog($kategoriTerpilih, $jalur, $judulPencarian),
+            // Satu alamat resmi: kategori yang tidak ada, jalur yang tidak
+            // dikenal, dan "page=1" tidak boleh menjadi halaman tersendiri.
+            'kanonik' => route('katalog', array_filter([
+                'kategori' => $kategoriTerpilih?->slug,
+                'jalur' => in_array($jalur, ['stok', 'kustom'], true) ? $jalur : null,
+                'page' => $produk->currentPage() > 1 ? $produk->currentPage() : null,
+            ])),
+            'remah' => $kategoriTerpilih && ! $request->filled('q')
+                ? DataTerstruktur::remah(array_values(array_filter([
+                    ['Katalog', route('katalog')],
+                    $kategoriTerpilih->parent
+                        ? [$kategoriTerpilih->parent->nama, route('katalog', ['kategori' => $kategoriTerpilih->parent->slug])]
+                        : null,
+                    [$kategoriTerpilih->nama, route('katalog', ['kategori' => $kategoriTerpilih->slug])],
+                ])))
+                : null,
             // Judul besar kategori anak cukup namanya; induknya tampil sebagai
             // jejak tepat di atasnya.
             'judulBesar' => $request->filled('q') || ! $kategoriTerpilih ? $judul : $kategoriTerpilih->nama,
@@ -98,7 +122,17 @@ class KatalogController extends Controller
 
         $produk->load(['category.parent', 'images', 'variants', 'priceTiers', 'options.values.material', 'prices']);
 
-        return view('publik.produk', compact('produk'));
+        // Jejak yang sama dengan remah roti di atas judul produk (KEP-185).
+        $remah = DataTerstruktur::remah(array_values(array_filter([
+            ['Katalog', route('katalog')],
+            $produk->category->parent
+                ? [$produk->category->parent->nama, route('katalog', ['kategori' => $produk->category->parent->slug])]
+                : null,
+            [$produk->category->nama, route('katalog', ['kategori' => $produk->category->slug])],
+            [$produk->nama, route('produk', $produk)],
+        ])));
+
+        return view('publik.produk', compact('produk', 'remah'));
     }
 
     /**
@@ -133,6 +167,28 @@ class KatalogController extends Controller
             'stok' => ['Ready Stock', null],
             'kustom' => ['Custom jersey', null],
             default => ['Katalog produk', null],
+        };
+    }
+
+    /**
+     * Nama halaman seperti yang diketik orang di Google (KEP-185): "Sepatu
+     * Futsal", bukan "Sepatu › Futsal"; "Katalog perlengkapan olahraga",
+     * bukan "Katalog produk". Kotanya ditambahkan MesinPencari::judul().
+     */
+    private function judulPencarian(?Category $kategori, string $jalur): string
+    {
+        if ($kategori) {
+            $induk = $kategori->parent?->nama;
+
+            return $induk && ! Str::contains($kategori->nama, $induk, true)
+                ? $induk.' '.$kategori->nama
+                : $kategori->nama;
+        }
+
+        return match ($jalur) {
+            'stok' => 'Perlengkapan olahraga ready stock',
+            'kustom' => 'Custom jersey',
+            default => 'Katalog perlengkapan olahraga',
         };
     }
 }

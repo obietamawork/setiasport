@@ -1,6 +1,8 @@
 @extends('layouts.publik')
 @section('judul', $produk->nama)
-@section('deskripsi', Str::limit(strip_tags($produk->deskripsi ?? $produk->nama), 150))
+{{-- Untuk Google (KEP-185): kota di judul tab, harga dan tempat di deskripsi. --}}
+@section('judul_lengkap', \App\Support\MesinPencari::judul($produk->nama))
+@section('deskripsi', \App\Support\MesinPencari::deskripsiProduk($produk))
 @section('og_tipe', 'product')
 @if ($produk->images->first()?->url)
     @section('og_gambar', url($produk->images->first()->url))
@@ -12,6 +14,7 @@
      sama dengan yang tampil di halaman ini. --}}
 @push('kepala')
     <script type="application/ld+json">@json(\App\Support\DataTerstruktur::produk($produk), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)</script>
+    <script type="application/ld+json">@json($remah, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)</script>
 @endpush
 
 @section('isi')

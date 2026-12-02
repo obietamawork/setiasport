@@ -6300,6 +6300,57 @@ Kotak persegi sebelum KEP-183 (375px) dinilai terlalu besar.
 
 ---
 
+## KEP-185 — Paket SEO: halaman tipis tidak diindeks, kota di judul, data toko lengkap untuk Google
+**Status:** TERKUNCI · 2026-12-02
+
+Klien membeli paket SEO sekali kerja. Saat diperiksa 2 Desember, setiasport.com belum muncul
+sama sekali di mesin pencari. Robots, sitemap, canonical, dan pengalihan www/http di produksi
+sudah benar, dan Lighthouse HP memberi skor SEO 100. Jadi penyebab utamanya bukan pemblokiran.
+Situs baru ini belum pernah didaftarkan ke Google Search Console dan belum ditautkan dari profil
+Google Maps toko. Dua hal itu dikerjakan pemilik di luar kode (panduannya diberikan terpisah). Di
+dalam kode, yang dirapikan adalah hal-hal yang menurunkan mutu situs di mata Google:
+
+- **21 dari 35 kategori kosong** ("Belum ada produk") ikut didaftarkan di sitemap. Kini sitemap
+  hanya memuat kategori yang berisi, sendiri atau lewat anaknya, dan katalog tanpa produk
+  bertanda `noindex` lewat `@section('noindex')` di layout. Kategori otomatis terdaftar lagi
+  begitu diisi produk.
+- **Judul tab katalog dan produk menyebut kota**: "Sepatu Futsal di Wonogiri | Setia Sport",
+  "Custom jersey di Wonogiri | Setia Sport", "Bola Futsal Mitre Ultimatch di Wonogiri | Setia
+  Sport". Orang mencari toko seperti ini bersama nama kotanya. Kotanya dibaca dari alamat toko di
+  Pengaturan; kalau alamat tidak menyebut kabupaten/kota, judul tetap tanpa kota. Ini hanya
+  mengubah `<title>`: judul besar dan bilah HP tetap seperti KEP-101, dan hasil pencarian katalog
+  tetap berjudul seperti sebelumnya karena tidak diindeks.
+- **Deskripsi per halaman.** Dulu semua kategori memakai satu deskripsi yang sama, dan deskripsi
+  beberapa produk hanya 12–33 huruf (nama produknya saja). Kini kategori memakai keterangan
+  kategori dari panel kalau diisi, selain itu kalimat yang menyebut nama kategori dan tempatnya.
+  Deskripsi produk ditutup harga yang tampil di halaman: "Harga Rp 285.000 di Setia Sport
+  Wonogiri." atau "Mulai Rp 55.000 per pcs di ...". Deskripsi beranda tetap kalimat klien.
+- **Data terstruktur toko**: alamat dipecah menjadi jalan, kota, provinsi, dan kode pos, tetapi
+  hanya kalau bentuknya dikenali (bagian "Kabupaten/Kab./Kota ..."). Provinsi hanya dibaca dari
+  bagian sesudahnya, dan tidak ada yang ditebak (merevisi catatan KEP-089 bahwa alamat dipakai
+  utuh). Ditambah jam buka (`openingHoursSpecification`) dari isian "satu baris per rentang hari",
+  yang dibatalkan seluruhnya kalau satu baris saja tidak terbaca, `hasMap` dari tautan Google Maps
+  toko, nomor telepon berformat +62, dan `WebSite` supaya Google menampilkan "Setia Sport"
+  sebagai nama situs.
+- **Remah roti** (`BreadcrumbList`) di halaman produk dan kategori, sama dengan remah roti yang
+  tampil.
+- **Canonical katalog**: kategori yang tidak ada, jalur yang tidak dikenal, dan `page=1` tidak
+  lagi menjadi alamat tersendiri. Dulu `?kategori=asal` menampilkan seluruh katalog dengan
+  canonical miliknya sendiri, sehingga isinya kembar.
+- **Formulir pesan custom** (`/pesan/{produk}`) diberi `noindex`, karena menyaingi halaman
+  produknya sendiri di hasil pencarian.
+- **Sitemap memuat foto produk** (`image:image`) supaya produk bisa muncul di Google Gambar.
+- **Tag verifikasi** Google Search Console dan Bing Webmaster bisa diisi lewat `.env`
+  (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`), hanya di beranda. Ini cadangan kalau
+  verifikasi DNS tidak dipakai.
+- **LCP di HP**: lapisan buram banner pertama adalah elemen terbesar di layar pertama, tetapi
+  diberi `loading="lazy"`. Kini dimuat segera dengan `fetchpriority="high"`, seperti gambar
+  banner pertamanya. Terukur sebelumnya LCP 3,6 detik (4G cepat, CPU 4x lebih lambat).
+
+Diuji lewat `MesinPencariTest`. `JudulHalamanTest` disesuaikan dengan judul tab katalog yang baru.
+
+---
+
 ## Ringkasan keputusan
 
 | # | Keputusan | Status |
@@ -6488,3 +6539,4 @@ Kotak persegi sebelum KEP-183 (375px) dinilai terlalu besar.
 | KEP-182 | Progres tahap di detail pesanan panel menurun di bawah 768px (`<x-tahap-menurun>`, sama dengan lacak), mendatar tanpa digeser di atasnya | TERKUNCI |
 | KEP-183 | Banner beranda melebar 8:3 di HP seperti di layar lebar; persegi hanya untuk banner bertulisan HTML di atas gambar | DIREVISI KEP-184 |
 | KEP-184 | Banner HP 2:1 dengan gambar HP yang tampil utuh (sisi buram bila bentuknya lain); 3:2 untuk banner bertulisan HTML; 8:3 bila tanpa gambar HP | TERKUNCI |
+| KEP-185 | Paket SEO: kategori kosong keluar dari sitemap dan `noindex`, kota toko di judul tab katalog dan produk, deskripsi per halaman, alamat/jam buka/peta/WebSite/remah roti di JSON-LD, canonical katalog dirapikan, tag verifikasi lewat `.env` | TERKUNCI |

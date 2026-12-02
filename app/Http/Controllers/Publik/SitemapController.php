@@ -25,16 +25,25 @@ class SitemapController extends Controller
             ['loc' => route('katalog', ['jalur' => 'kustom'])],
         ]);
 
-        Category::where('aktif', true)->orderBy('urutan')->get(['slug', 'updated_at'])
+        // Hanya kategori yang berisi, sendiri atau lewat anaknya, seperti yang
+        // ditampilkan katalog. Kategori kosong bertanda noindex (KEP-185).
+        Category::where('aktif', true)
+            ->where(fn ($q) => $q
+                ->whereHas('products', fn ($p) => $p->aktif())
+                ->orWhereHas('children.products', fn ($p) => $p->aktif()))
+            ->orderBy('urutan')
+            ->get(['slug', 'updated_at'])
             ->each(fn (Category $k) => $alamat->push([
                 'loc' => route('katalog', ['kategori' => $k->slug]),
                 'lastmod' => $k->updated_at,
             ]));
 
-        Product::aktif()->orderBy('nama')->get(['id', 'slug', 'updated_at'])
+        // Foto produk ikut didaftarkan supaya muncul di Google Gambar (KEP-185).
+        Product::aktif()->with('images')->orderBy('nama')->get(['id', 'slug', 'updated_at'])
             ->each(fn (Product $p) => $alamat->push([
                 'loc' => route('produk', $p),
                 'lastmod' => $p->updated_at,
+                'gambar' => $p->images->map(fn ($g) => $g->url ? url($g->url) : null)->filter()->values()->all(),
             ]));
 
         foreach (['kebijakan-privasi', 'syarat-ketentuan'] as $rute) {

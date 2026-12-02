@@ -36,6 +36,14 @@ return [
         'webhook_secret' => env('RESEND_WEBHOOK_SECRET'),
     ],
 
+    // Kode verifikasi Google Search Console dan Bing Webmaster Tools (KEP-185),
+    // isi atribut content dari tag meta yang diberikan keduanya. Tidak perlu
+    // diisi kalau situs sudah diverifikasi lewat DNS.
+    'verifikasi_situs' => [
+        'google' => env('GOOGLE_SITE_VERIFICATION'),
+        'bing' => env('BING_SITE_VERIFICATION'),
+    ],
+
     // Lapis AI chatbot CS (KEP-152). Tanpa kunci, lapis AI dilewati dan
     // pertanyaan yang tidak ada di FAQ langsung diteruskan ke admin.
     'openrouter' => [

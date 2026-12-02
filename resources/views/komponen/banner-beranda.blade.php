@@ -57,8 +57,11 @@
                      :inert="aktif !== {{ $i }}"
                  @endif>
                 @if ($utuhDiHp)
-                    {{-- Latar buram di kiri-kanan gambar yang tampil utuh, hanya di HP. --}}
-                    <img src="{{ $gambarHp ?? asset('storage/'.$b->gambar_path) }}" alt="" aria-hidden="true" loading="lazy"
+                    {{-- Latar buram di kiri-kanan gambar yang tampil utuh, hanya di HP.
+                         Di banner pertama inilah elemen terbesar layar pertama (LCP),
+                         jadi tidak boleh ditunda (KEP-185). --}}
+                    <img src="{{ $gambarHp ?? asset('storage/'.$b->gambar_path) }}" alt="" aria-hidden="true"
+                         @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif
                          class="absolute inset-0 size-full scale-110 object-cover blur-xl sm:hidden">
                 @endif
                 <picture>

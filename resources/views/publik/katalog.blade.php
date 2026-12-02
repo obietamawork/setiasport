@@ -4,8 +4,23 @@
      besar (KEP-101), bukan "Katalog" untuk semua kategori dan pencarian. --}}
 @section('subjudul', $judul)
 @section('subcatatan', $produk->total() > 0 ? $produk->total().' produk' : 'Belum ada produk')
+{{-- Untuk Google (KEP-185): judul tab menyebut kota, deskripsi per halaman. --}}
+@if ($judulTabLengkap)
+    @section('judul_lengkap', $judulTabLengkap)
+@endif
+@section('deskripsi', $deskripsi)
 {{-- Kategori, jalur, dan halaman memang halaman berbeda; kata pencarian bukan. --}}
-@section('kanonik', route('katalog', array_filter(request()->only('kategori', 'jalur', 'page'))))
+@section('kanonik', $kanonik)
+{{-- Kategori yang belum berisi hanya bertuliskan "Belum ada produk": halaman
+     tipis seperti itu menurunkan penilaian Google atas seluruh situs. --}}
+@if ($produk->total() === 0)
+    @section('noindex', 'ya')
+@endif
+@if ($remah)
+    @push('kepala')
+        <script type="application/ld+json">@json($remah, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)</script>
+    @endpush
+@endif
 
 @section('isi')
 <div class="mx-auto max-w-6xl px-5 py-10">

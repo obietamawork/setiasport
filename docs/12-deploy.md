@@ -106,6 +106,11 @@ MAIL_FROM_ADDRESS="noreply@setiasport.com"
 RESEND_API_KEY=re_…
 RESEND_WEBHOOK_SECRET=whsec_…
 
+# Verifikasi Google Search Console / Bing Webmaster lewat tag meta (KEP-185).
+# Kosongkan kalau situs sudah diverifikasi lewat DNS. Setelah diubah: php artisan optimize
+GOOGLE_SITE_VERIFICATION=
+BING_SITE_VERIFICATION=
+
 # Chat CS sedang dimatikan klien (KEP-034): biarkan blok Pusher ini KOSONG.
 # Ongkir dan pelacakan paket (KEP-057). Biarkan "mati" sampai akun Biteship
 # dibuat; selama itu ongkir dihitung admin seperti sebelumnya. Area asal toko

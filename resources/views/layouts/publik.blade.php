@@ -16,10 +16,25 @@
          tautan bertoken, pesanan saya) atau tidak berguna di hasil pencarian
          tidak boleh diindeks, walau tautannya sempat tersebar di tempat umum. --}}
     {{-- Hasil pencarian katalog juga: isinya hanya susunan ulang halaman lain,
-         dan kata yang diketik orang tidak layak jadi halaman di Google. --}}
-    @if (request()->routeIs('lacak.*', 'pesanan-saya', 'keranjang', 'checkout', 'masuk', 'daftar*', 'akun', 'lupa-sandi', 'atur-sandi*')
-        || (request()->routeIs('katalog') && request()->filled('q')))
+         dan kata yang diketik orang tidak layak jadi halaman di Google. Begitu
+         pula formulir pesan custom, yang menyaingi halaman produknya sendiri,
+         dan halaman yang menyatakan diri tidak layak lewat @section('noindex')
+         (KEP-185). --}}
+    @if (request()->routeIs('lacak.*', 'pesanan-saya', 'keranjang', 'checkout', 'masuk', 'daftar*', 'akun', 'lupa-sandi', 'atur-sandi*', 'kustom.buat')
+        || (request()->routeIs('katalog') && request()->filled('q'))
+        || View::hasSection('noindex'))
         <meta name="robots" content="noindex">
+    @endif
+
+    {{-- Bukti kepemilikan situs untuk Google Search Console dan Bing Webmaster
+         (KEP-185), diisi lewat .env di server. Kosong = tidak ditulis. --}}
+    @if (request()->routeIs('beranda'))
+        @if (config('services.verifikasi_situs.google'))
+            <meta name="google-site-verification" content="{{ config('services.verifikasi_situs.google') }}">
+        @endif
+        @if (config('services.verifikasi_situs.bing'))
+            <meta name="msvalidate.01" content="{{ config('services.verifikasi_situs.bing') }}">
+        @endif
     @endif
 
     {{-- Satu alamat resmi per halaman: tanpa ini ?utm_source=... dari tautan
