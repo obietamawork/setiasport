@@ -2,12 +2,21 @@
 
 namespace App\Models;
 
+use App\Services\IndexNow;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductPriceTier extends Model
 {
     protected $fillable = ['product_id', 'min_qty', 'max_qty', 'harga_satuan'];
+
+    /** Foto dan harga ikut memperbarui tanggal ubah produknya di sitemap (KEP-186). */
+    protected $touches = ['product'];
+
+    protected static function booted(): void
+    {
+        IndexNow::pantauBagianProduk(static::class);
+    }
 
     protected function casts(): array
     {

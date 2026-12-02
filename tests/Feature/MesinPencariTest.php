@@ -63,6 +63,26 @@ class MesinPencariTest extends TestCase
             ->assertSee('<image:loc>https://cdn.contoh.test/bola.jpg</image:loc>', false);
     }
 
+    /** Google mendahulukan halaman yang lastmod-nya baru (KEP-186). */
+    public function test_tanggal_halaman_daftar_di_peta_situs_mengikuti_produk_terbaru(): void
+    {
+        Product::query()->update(['updated_at' => '2026-01-01 00:00:00']);
+        Category::query()->update(['updated_at' => '2026-01-01 00:00:00']);
+        $this->travelTo('2026-06-01 08:00:00');
+        Product::where('sku', 'BOLA-MITRE-01')->firstOrFail()->update(['nama' => 'Bola Futsal Mitre Ultimatch 2027']);
+        $lastmod = fn (string $alamat, string $tanggal) => "<loc>{$alamat}</loc>\n        <lastmod>{$tanggal}</lastmod>";
+
+        $peta = $this->get(route('sitemap'));
+
+        $peta->assertSee($lastmod(route('katalog', ['kategori' => 'bola-futsal']), '2026-06-01T08:00:00+07:00'), false)
+            // Induk ikut berubah karena katalognya menampilkan produk anaknya.
+            ->assertSee($lastmod(route('katalog', ['kategori' => 'bola']), '2026-06-01T08:00:00+07:00'), false)
+            ->assertSee($lastmod(route('katalog'), '2026-06-01T08:00:00+07:00'), false)
+            ->assertSee($lastmod(route('katalog', ['kategori' => 'sepatu-futsal']), '2026-01-01T00:00:00+07:00'), false)
+            // Bola stok bukan produk custom.
+            ->assertSee($lastmod(route('katalog', ['jalur' => 'kustom']), '2026-01-01T00:00:00+07:00'), false);
+    }
+
     public function test_katalog_tanpa_produk_tidak_diindeks(): void
     {
         $this->get(route('katalog', ['kategori' => 'volly']))

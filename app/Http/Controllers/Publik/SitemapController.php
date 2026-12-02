@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Publik;
 
+use App\Enums\FulfillmentType;
 use App\Http\Controllers\Controller;
+use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Portofolio;
 use App\Models\Product;
 use App\Models\Testimoni;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 
 /**
  * Peta situs dan robots.txt untuk mesin pencari (KEP-089).
@@ -19,10 +23,28 @@ class SitemapController extends Controller
 {
     public function peta(): Response
     {
+        /*
+         * Google tidak menerima ping sejak 2023; ia membaca sitemap dan
+         * mendahulukan halaman yang lastmod-nya baru (KEP-186). Halaman daftar
+         * berubah ketika produk di dalamnya berubah, jadi tanggalnya mengikuti
+         * produk aktif terbaru di dalamnya.
+         */
+        /** @var Collection<int, CarbonImmutable> $terbaruPerKategori */
+        $terbaruPerKategori = Product::aktif()
+            ->selectRaw('category_id, max(updated_at) as terbaru')
+            ->groupBy('category_id')
+            ->pluck('terbaru', 'category_id')
+            ->map(fn ($t) => CarbonImmutable::parse($t));
+
+        $terbaruKustom = Product::aktif()
+            ->whereIn('fulfillment_type', [FulfillmentType::PREORDER->value, FulfillmentType::BOTH->value])
+            ->max('updated_at');
+
+        /** @var Collection<int, array<string, mixed>> $alamat */
         $alamat = collect([
-            ['loc' => route('beranda')],
-            ['loc' => route('katalog')],
-            ['loc' => route('katalog', ['jalur' => 'kustom'])],
+            ['loc' => route('beranda'), 'lastmod' => collect([$terbaruPerKategori->max(), $this->tanggal(Banner::max('updated_at'))])->filter()->max()],
+            ['loc' => route('katalog'), 'lastmod' => $terbaruPerKategori->max()],
+            ['loc' => route('katalog', ['jalur' => 'kustom']), 'lastmod' => $this->tanggal($terbaruKustom)],
         ]);
 
         // Hanya kategori yang berisi, sendiri atau lewat anaknya, seperti yang
@@ -31,11 +53,15 @@ class SitemapController extends Controller
             ->where(fn ($q) => $q
                 ->whereHas('products', fn ($p) => $p->aktif())
                 ->orWhereHas('children.products', fn ($p) => $p->aktif()))
+            ->with('children:id,parent_id')
             ->orderBy('urutan')
-            ->get(['slug', 'updated_at'])
+            ->get(['id', 'slug', 'updated_at'])
             ->each(fn (Category $k) => $alamat->push([
                 'loc' => route('katalog', ['kategori' => $k->slug]),
-                'lastmod' => $k->updated_at,
+                'lastmod' => collect([$k->updated_at, $terbaruPerKategori->get($k->id)])
+                    ->merge($k->children->map(fn (Category $anak) => $terbaruPerKategori->get($anak->id)))
+                    ->filter()
+                    ->max(),
             ]));
 
         // Foto produk ikut didaftarkan supaya muncul di Google Gambar (KEP-185).
@@ -61,6 +87,20 @@ class SitemapController extends Controller
         return response()
             ->view('publik.sitemap', ['alamat' => $alamat])
             ->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    /** Isi berkas kunci IndexNow (KEP-186); 404 selama kuncinya belum diisi. */
+    public function kunciIndexNow(): Response
+    {
+        $kunci = config('services.indexnow.kunci');
+        abort_unless(filled($kunci), 404);
+
+        return response((string) $kunci)->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
+
+    private function tanggal(mixed $nilai): ?CarbonImmutable
+    {
+        return filled($nilai) ? CarbonImmutable::parse($nilai) : null;
     }
 
     public function robots(): Response

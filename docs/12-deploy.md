@@ -110,6 +110,9 @@ RESEND_WEBHOOK_SECRET=whsec_…
 # Kosongkan kalau situs sudah diverifikasi lewat DNS. Setelah diubah: php artisan optimize
 GOOGLE_SITE_VERIFICATION=
 BING_SITE_VERIFICATION=
+# Kabar otomatis ke Bing saat produk berubah (KEP-186). 32 huruf/angka acak, misalnya
+# hasil `openssl rand -hex 16`. Berkasnya terbaca di https://setiasport.com/indexnow.txt
+INDEXNOW_KEY=
 
 # Chat CS sedang dimatikan klien (KEP-034): biarkan blok Pusher ini KOSONG.
 # Ongkir dan pelacakan paket (KEP-057). Biarkan "mati" sampai akun Biteship

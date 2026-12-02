@@ -44,6 +44,12 @@ return [
         'bing' => env('BING_SITE_VERIFICATION'),
     ],
 
+    // Kabar otomatis ke Bing dan mesin pencari IndexNow lain saat produk
+    // berubah (KEP-186). Kunci bebas, 32 huruf/angka; kosong = tidak dikirim.
+    'indexnow' => [
+        'kunci' => env('INDEXNOW_KEY'),
+    ],
+
     // Lapis AI chatbot CS (KEP-152). Tanpa kunci, lapis AI dilewati dan
     // pertanyaan yang tidak ada di FAQ langsung diteruskan ke admin.
     'openrouter' => [

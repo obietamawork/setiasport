@@ -6351,6 +6351,36 @@ Diuji lewat `MesinPencariTest`. `JudulHalamanTest` disesuaikan dengan judul tab 
 
 ---
 
+## KEP-186 — Produk baru dan yang berubah sampai ke mesin pencari tanpa langkah manual
+**Status:** TERKUNCI · 2026-12-02
+
+Search Console sudah membaca sitemap (33 halaman, status Sukses) pada hari yang sama dengan
+KEP-185. Klien akan mengunggah produk dan foto sendiri, dan pemilik proyek meminta produk baru
+dipastikan terindeks otomatis. Saat diperiksa, ada dua celah:
+
+- **Foto dan harga tidak mengubah tanggal produk.** Sitemap memakai `updated_at` produk sebagai
+  `lastmod`, tetapi menambah foto, mengisi matriks harga, atau mengubah harga per jumlah tidak
+  menyentuh produknya. Klien sebentar lagi mengunggah foto untuk 14 produk yang belum berfoto,
+  dan Google tidak akan tahu halamannya berubah. Kini `ProductImage`, `ProductPrice`, dan
+  `ProductPriceTier` memakai `$touches = ['product']`.
+- **Halaman daftar tidak punya `lastmod` yang berarti.** Kategori memakai tanggal ubah
+  kategorinya sendiri, yang tidak berubah saat produk ditambahkan; beranda, katalog, dan jalur
+  custom tanpa `lastmod`. Kini tanggalnya mengikuti produk aktif terbaru di dalamnya (kategori
+  induk ikut anaknya, jalur custom hanya produk custom, beranda juga ikut banner). Google sudah
+  tidak menerima ping sitemap sejak 2023, jadi bagi Google yang menentukan adalah `lastmod` ini.
+- **IndexNow untuk Bing.** Saat diperiksa, Bing belum mengindeks satu pun halaman. Produk yang
+  dibuat atau berubah (termasuk foto dan harganya) kini dikabarkan ke `api.indexnow.org` lewat
+  job `KabariIndexNow`. Job ini ditunda 5 menit dan unik per produk, seperti KEP-158, sehingga
+  sepuluh perubahan beruntun menjadi satu kabar. Kabar dikirim hanya kalau `INDEXNOW_KEY` diisi
+  (hanya di produksi), dan berkas kuncinya dilayani di `/indexnow.txt`. Kabar yang gagal hanya
+  dicatat di log tanpa masuk `failed_jobs`, karena halaman tetap ditemukan lewat sitemap dan
+  peringatan dasbor tentang pekerjaan gagal bukan untuk ini. Simpan tanpa perubahan tidak
+  dikabarkan. Google tidak ikut IndexNow.
+
+Diuji lewat `IndexNowTest` dan satu tes `lastmod` di `MesinPencariTest`.
+
+---
+
 ## Ringkasan keputusan
 
 | # | Keputusan | Status |
@@ -6540,3 +6570,4 @@ Diuji lewat `MesinPencariTest`. `JudulHalamanTest` disesuaikan dengan judul tab 
 | KEP-183 | Banner beranda melebar 8:3 di HP seperti di layar lebar; persegi hanya untuk banner bertulisan HTML di atas gambar | DIREVISI KEP-184 |
 | KEP-184 | Banner HP 2:1 dengan gambar HP yang tampil utuh (sisi buram bila bentuknya lain); 3:2 untuk banner bertulisan HTML; 8:3 bila tanpa gambar HP | TERKUNCI |
 | KEP-185 | Paket SEO: kategori kosong keluar dari sitemap dan `noindex`, kota toko di judul tab katalog dan produk, deskripsi per halaman, alamat/jam buka/peta/WebSite/remah roti di JSON-LD, canonical katalog dirapikan, tag verifikasi lewat `.env` | TERKUNCI |
+| KEP-186 | Foto dan harga menyentuh produknya, `lastmod` halaman daftar mengikuti produk terbaru, produk yang berubah dikabarkan ke Bing lewat IndexNow (jeda 5 menit, unik per produk, `INDEXNOW_KEY`) | TERKUNCI |

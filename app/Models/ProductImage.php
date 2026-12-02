@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\IndexNow;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,14 @@ class ProductImage extends Model
         'product_id', 'path', 'external_url', 'thumb_path', 'lebar', 'tinggi', 'alt', 'urutan',
         'warna', 'option_value_id',
     ];
+
+    /** Foto dan harga ikut memperbarui tanggal ubah produknya di sitemap (KEP-186). */
+    protected $touches = ['product'];
+
+    protected static function booted(): void
+    {
+        IndexNow::pantauBagianProduk(static::class);
+    }
 
     protected function casts(): array
     {

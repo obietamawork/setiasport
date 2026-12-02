@@ -34,6 +34,8 @@ Route::get('/token-sesi', TokenSesiController::class)->middleware('throttle:60,1
 // berkas statis tidak bisa menyebut alamat sitemap yang bergantung pada domain.
 Route::get('/sitemap.xml', [SitemapController::class, 'peta'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+// Bukti kunci IndexNow (KEP-186): Bing membacanya sebelum menerima kabar.
+Route::get('/indexnow.txt', [SitemapController::class, 'kunciIndexNow'])->name('indexnow');
 
 // Kebijakan Privasi dan Syarat & Ketentuan (KEP-085). Isinya dikelola di Pengaturan.
 Route::get('/kebijakan-privasi', [HalamanHukumController::class, 'privasi'])->name('kebijakan-privasi');

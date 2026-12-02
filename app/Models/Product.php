@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FulfillmentType;
 use App\Enums\KategoriUkuran;
 use App\Enums\PolaPakaian;
+use App\Services\IndexNow;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,19 @@ class Product extends Model
         'harga_dasar', 'berat_gram', 'moq', 'diskon_min_qty', 'diskon_per_pcs',
         'lead_time_hari', 'roster_wajib', 'aktif',
     ];
+
+    /**
+     * Produk baru atau yang berubah dikabarkan ke mesin pencari (KEP-186).
+     * Simpan tanpa perubahan apa pun bukan kabar.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Product $produk) {
+            if ($produk->wasRecentlyCreated || $produk->wasChanged()) {
+                IndexNow::produkBerubah($produk->id);
+            }
+        });
+    }
 
     protected function casts(): array
     {
