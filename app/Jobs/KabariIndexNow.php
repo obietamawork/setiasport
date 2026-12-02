@@ -28,9 +28,16 @@ class KabariIndexNow implements ShouldBeUniqueUntilProcessing, ShouldQueue
         return (string) $this->produkId;
     }
 
+    /**
+     * Hanya produk yang aktif saat kabar dikirim. Produk draf atau yang
+     * disembunyikan tidak boleh diumumkan: alamatnya memuat nama produk,
+     * misalnya jersey pesanan sebuah tim yang belum boleh diketahui umum.
+     * Produk yang dinonaktifkan hilang dari sitemap, dan Bing menghapusnya
+     * sendiri saat halamannya menjawab 404.
+     */
     public function handle(IndexNow $indexNow): void
     {
-        $produk = Product::find($this->produkId);
+        $produk = Product::aktif()->find($this->produkId);
 
         if ($produk !== null) {
             $indexNow->kirim([route('produk', $produk)]);

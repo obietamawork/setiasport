@@ -6376,6 +6376,11 @@ dipastikan terindeks otomatis. Saat diperiksa, ada dua celah:
   dicatat di log tanpa masuk `failed_jobs`, karena halaman tetap ditemukan lewat sitemap dan
   peringatan dasbor tentang pekerjaan gagal bukan untuk ini. Simpan tanpa perubahan tidak
   dikabarkan. Google tidak ikut IndexNow.
+- **Hanya produk aktif yang dikabarkan**, dibaca saat kabar dikirim. Alamat produk memuat
+  namanya, jadi mengumumkan produk draf atau yang disembunyikan sama dengan membocorkan
+  namanya, misalnya jersey pesanan sebuah tim yang belum boleh diketahui umum. Temuan ini
+  berasal dari tinjauan keamanan sebelum rilis. Produk yang dinonaktifkan hilang dari sitemap,
+  dan Bing menghapusnya sendiri saat halamannya menjawab 404.
 
 Diuji lewat `IndexNowTest` dan satu tes `lastmod` di `MesinPencariTest`.
 

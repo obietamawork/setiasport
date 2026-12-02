@@ -95,6 +95,19 @@ class IndexNowTest extends TestCase
             && $kirim['urlList'] === [url('/produk/bola-mitre-ultimatch')]);
     }
 
+    /** Nama produk draf ada di alamatnya; mengumumkannya sama dengan membocorkannya. */
+    public function test_produk_tidak_aktif_tidak_dikabarkan(): void
+    {
+        config(['services.indexnow.kunci' => self::KUNCI]);
+        Http::fake();
+        $produk = $this->bola();
+
+        $produk->update(['aktif' => false, 'nama' => 'Jersey Rahasia Tim Juara']);
+        $produk->images()->create(['external_url' => 'https://cdn.contoh.test/rahasia.jpg', 'urutan' => 0]);
+
+        Http::assertNothingSent();
+    }
+
     public function test_penolakan_indexnow_hanya_dicatat(): void
     {
         config(['services.indexnow.kunci' => self::KUNCI]);
